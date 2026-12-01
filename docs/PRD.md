@@ -2,7 +2,7 @@
 
 **Produto:** Sistema de Gestão e Controle de Carteira de Investimentos  
 **Versão:** 1.1  
-**Status:** Planejamento inicial  
+**Status:** Registro do planejamento original e do escopo da entrega acadêmica<br>
 **Escopo inicial:** Controle de carteira de ações brasileiras e americanas
 
 ---
@@ -111,9 +111,9 @@ O sistema busca atender principalmente usuários que:
 
 ## 6. Escopo do MVP
 
-O MVP será focado exclusivamente no controle de ações.
+### MVP inicialmente planejado
 
-Deverá contemplar:
+O MVP foi definido com foco no controle de ações. Os requisitos iniciais são os seguintes.
 
 - ações brasileiras;
 - ações americanas;
@@ -140,7 +140,11 @@ Deverá contemplar:
 - integração com serviços externos;
 - interface Angular responsiva.
 
-Extensão explicitamente autorizada pela change adicionar-autenticacao-e-gestao-de-usuarios: autenticação, administração de usuários e autorização ADMIN/USER foram implementadas e aprovadas tecnicamente em ambiente local em 31/10/2026. Carteiras e dados financeiros são compartilhados, sem proprietário. USER consulta; ADMIN consulta e executa comandos existentes. As regras financeiras deste PRD permanecem preservadas. Integração HTTPS/runtime homologada localmente em 01/11/2026, exclusivamente em recursos descartáveis, aguardando revisão conforme operacional-https.md. A homologação PostgreSQL 10.4 foi aprovada tecnicamente. Não declarar produção pronta. Detalhes no [guia operacional de autenticação](AUTENTICACAO.md) e nos relatórios da change.
+### Escopo da entrega acadêmica de 01/12/2026
+
+A versão integrada à `main` pelo [PR #33](https://github.com/JubsJB/GestaoAcoes/pull/33) inclui o núcleo de ações brasileiras e americanas, cadastro e consulta de ativos e corretoras, gestão de carteiras, registro e consulta de compras e vendas, indicadores por moeda e snapshots manuais. As evoluções integradas incluem distribuição por corretora, transferência, atribuição e estorno auditável de custódia, atualização de cotações das posições abertas e os fluxos de autenticação e administração de usuários.
+
+A extensão de autenticação acrescentou `ADMIN` e `USER` a um conjunto compartilhado de dados financeiros. `USER` consulta. `ADMIN` também executa os comandos autorizados e administra usuários. O [guia de autenticação](AUTENTICACAO.md) descreve o controle de acesso. O [roteiro da apresentação](APRESENTACAO-DOCKER.md) descreve o ambiente local ensaiado e suas pendências.
 
 ---
 
@@ -321,7 +325,7 @@ Na implementação Java, poderá ser representado por um `enum`.
 
 ### 9.5 Histórico de Cotação
 
-Entidade candidata para armazenamento das cotações obtidas ao longo do tempo.
+No planejamento original, esta entidade foi proposta para armazenar cotações ao longo do tempo.
 
 Possíveis atributos:
 
@@ -330,13 +334,13 @@ Possíveis atributos:
 - cotacao;
 - dataHora.
 
-A estratégia definitiva de armazenamento deverá ser definida durante a modelagem técnica.
+O escopo entregue registra cotações históricas no modelo definido pela migration 005. A migration 007 acrescenta referências temporais. [Changelog Liquibase](../src/main/resources/db/changelog/db.changelog-master.yaml)
 
 ---
 
 ### 9.6 Snapshot da Carteira
 
-Entidade candidata para acompanhamento da evolução patrimonial.
+No planejamento original, esta entidade foi proposta para acompanhar a evolução patrimonial.
 
 Possíveis atributos:
 
@@ -345,7 +349,7 @@ Possíveis atributos:
 - valorPatrimonial;
 - dataHora.
 
-Sua necessidade e frequência de geração deverão ser definidas durante a implementação.
+Na entrega, um snapshot é criado por comando manual e registra o patrimônio separado por moeda. A consulta da evolução usa os registros existentes.
 
 ---
 
@@ -488,6 +492,8 @@ O sistema deverá apresentar a rentabilidade percentual da posição aberta.
 #### RF24 — Calcular patrimônio
 
 O sistema deverá apresentar o patrimônio atual total da carteira.
+
+Na entrega, o patrimônio é apresentado por moeda, sem conversão entre BRL e USD. Consulte a [seção 12.8 — Patrimônio Atual](#128-patrimônio-atual).
 
 #### RF25 — Exibir evolução patrimonial
 
@@ -813,9 +819,11 @@ rentabilidade =
 ### 12.8 Patrimônio Atual
 
 ```text
-patrimonioTotal =
-soma(valorAtual de todas as posições abertas)
+patrimonioPorMoeda =
+soma(valorAtual das posições abertas na mesma moeda)
 ```
+
+O backend agrega posições de cada moeda separadamente. BRL e USD são apresentados sem conversão ou soma entre moedas.
 
 ---
 
@@ -899,6 +907,8 @@ Portanto, a venda reduz a quantidade e o custo total da posição, mas mantém i
 ---
 
 ## 14. Integrações Externas
+
+Os quatro provedores desta seção são acessados por adaptadores no backend com `RestClient`. A atualização de cotações é manual e as chaves dos provedores de mercado ficam no backend. No modo principal da apresentação, as consultas financeiras usam cotações persistidas e os acessos externos ficam desativados. [Modos de execução](APRESENTACAO-DOCKER.md)
 
 As seguintes APIs foram definidas para o projeto.
 
@@ -1027,6 +1037,8 @@ Deverão ser utilizados:
 - PostgreSQL como banco relacional principal;
 - H2 exclusivamente para testes automatizados, em bancos efêmeros e recriáveis.
 
+Na implementação, o Liquibase versiona e aplica as migrations. O [changelog principal](../src/main/resources/db/changelog/db.changelog-master.yaml) inclui os arquivos 001–009, com dez changesets.
+
 ### RNF05 — Comunicação
 
 As APIs REST deverão utilizar JSON.
@@ -1114,6 +1126,10 @@ Rentabilidade         +16,67%
 ```
 
 Detalhes adicionais deverão preferencialmente ficar disponíveis em uma página específica da posição, evitando excesso de informações no dashboard.
+
+### Dashboard entregue
+
+O dashboard apresenta resumo, evolução patrimonial, distribuição, desempenho por ativo e resultados realizados individuais. Os valores em BRL e USD permanecem separados. Posições abertas detalhadas e distribuição por corretora ficam no detalhe da Carteira. A evolução consulta snapshots registrados manualmente. **Atualizar dados** relê os indicadores persistidos. **Atualizar cotações** solicita, como `ADMIN`, a consulta aos provedores para os ativos das posições abertas.
 
 ---
 
@@ -1215,7 +1231,7 @@ As respostas da API deverão possuir formato de erro padronizado.
 - Spring Web;
 - Spring Data JPA;
 - Bean Validation;
-- WebClient ou OpenFeign.
+- cliente HTTP para integrações externas (WebClient ou OpenFeign eram opções iniciais, e a implementação usa `RestClient`).
 
 ### Frontend
 
@@ -1298,11 +1314,13 @@ Deverão receber atenção especial:
 
 Deverá ser entregue uma coleção de testes utilizando Postman ou Insomnia.
 
+A entrega inclui a [coleção Postman](api/gestao-acoes.postman_collection.json), testes backend com JUnit, Mockito e Spring e testes frontend com Vitest/jsdom. O GitHub Actions verifica os portões globais de linhas e ramos por projeto. Cenários com PostgreSQL real têm homologações específicas, registradas separadamente da suíte padrão. Consulte o [guia de testes e cobertura](validacoes-automatizadas.md) para resultados, limites e evidências de TDD.
+
 ---
 
 ## 24. Diferenciais
 
-Poderão ser implementados:
+O planejamento original considerou os seguintes diferenciais:
 
 - OpenFeign ou WebClient;
 - testes unitários;
@@ -1315,6 +1333,8 @@ Poderão ser implementados:
 - histórico de cotações;
 - histórico patrimonial;
 - arquitetura extensível para novos investimentos.
+
+A entrega inclui testes unitários e de integração, dashboard Angular, gráficos de evolução e históricos de cotações e de patrimônio. O escopo implementado e as escolhas de tecnologia estão descritos nas seções 6, 18, 21 e 23.
 
 ---
 
@@ -1329,7 +1349,9 @@ Poderão ser implementados:
 - Validar CEP.
 - Não permitir venda superior à quantidade disponível.
 - Não depender exclusivamente de uma API externa para informações históricas já persistidas.
-- A autenticação ficou fora do escopo do MVP inicial. Foi incorporada posteriormente pela change `adicionar-autenticacao-e-gestao-de-usuarios`, conforme as seções 6 e 27.1.
+- A autenticação ficou fora do escopo do MVP inicial. Foi incorporada posteriormente pela change `adicionar-autenticacao-e-gestao-de-usuarios`, conforme a [seção 6 — Escopo do MVP](#6-escopo-do-mvp).
+
+O roteiro principal ensaiado em 20/11 usa cotações persistidas e mantém as integrações externas desativadas. O ensaio, por si só, não comprova o requisito original de demonstrar três integrações reais. A janela cadastral contempla BrasilAPI e ViaCEP. Uma demonstração que inclua um terceiro provedor depende de execução e evidência próprias. [Roteiro da apresentação](APRESENTACAO-DOCKER.md)
 
 ---
 
@@ -1349,13 +1371,9 @@ Poderão ser implementados:
 
 ## 27. Evoluções Futuras
 
-### 27.1 Usuários e autenticação
+### 27.1 Propriedade de dados e isolamento por usuário
 
-A change adicionar-autenticacao-e-gestao-de-usuarios estendeu o escopo original com Spring Security, login por username/senha BCrypt, JWT somente em cookie HttpOnly, CSRF, sessões persistidas/revogáveis, administração e definição/redefinição de senha por código. Backend e Angular foram aprovados localmente; o guia [AUTENTICACAO.md](AUTENTICACAO.md) consolida contratos, matriz de permissões, bootstrap seguro e limites. HTTPS/runtime foi homologado localmente em recursos descartáveis, aguardando revisão conforme operacional-https.md; PostgreSQL 10.4 foi aprovado tecnicamente. Não há declaração de prontidão de produção. Consulte [OPERACIONAL-HTTPS.md](OPERACIONAL-HTTPS.md).
-
-ADMIN pode cadastrar sem escolher a senha do titular, consultar, alterar perfil, bloquear/habilitar e emitir código. USER só consulta dados financeiros compartilhados. Último ADMIN operacional é preservado sob concorrência. Código é de uso único, expira em quinze minutos e só é exibido na emissão; consumo exige senha/confirmacao, invalida sessões antigas e não autentica automaticamente. Sessões expiram na igualdade de dez minutos sem atividade real ou quatro horas absolutas; leituras/polling não renovam. Revogação vale para novas decisões após commit, sem cancelar automaticamente operações já autorizadas.
-
-Associação de carteiras a proprietários e isolamento por usuário continuam **evoluções futuras**, dependentes de nova especificação/aprovação. Não interpretar o login atual como isolamento patrimonial nem modificar regras financeiras para antecipá-lo.
+A associação de carteiras e operações a proprietários e o isolamento de dados financeiros por usuário continuam como evoluções futuras, dependentes de especificação e aprovação. A autenticação e a administração de usuários já integram o escopo da entrega descrito na seção 6. [Guia de autenticação](AUTENTICACAO.md)
 
 ### 27.2 Outros investimentos
 

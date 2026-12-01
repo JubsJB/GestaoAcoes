@@ -1,157 +1,46 @@
 # Gestão de Ações
 
-Aplicação web para gerenciamento e acompanhamento de carteiras de investimentos, com suporte inicial a **ações brasileiras e americanas**. Permite cadastrar ativos e corretoras, registrar compras e vendas e acompanhar posições, patrimônio, rentabilidade e evolução patrimonial.
+Aplicação web para organizar e acompanhar carteiras de ações brasileiras e americanas. Centraliza ativos, corretoras e operações em um histórico que serve de base para calcular posições, preço médio, patrimônio e rentabilidade. Os indicadores são apresentados separadamente em BRL e USD.
 
-**BRL e USD são tratados separadamente, sem conversão cambial automática.**
+## Apresentação acadêmica — 01/12/2026
 
-**Autenticação e usuários:** as 56 tarefas da change `adicionar-autenticacao-e-gestao-de-usuarios` foram concluídas e aprovadas tecnicamente, incluindo backend, Angular e homologação operacional HTTPS/runtime local em recursos descartáveis. ADMIN/USER, cookie JWT HttpOnly, CSRF, gestão administrativa e definição/redefinição por código estão integrados. Carteiras e dados financeiros permanecem compartilhados; USER somente consulta e ADMIN pode modificar conforme as regras existentes. A homologação PostgreSQL 17.11 da migration 009/autenticação também foi aprovada tecnicamente. **O sistema não está declarado pronto para produção.** Consulte o [guia de autenticação, configuração e ferramentas](docs/AUTENTICACAO.md).
+A demonstração usa a instância Docker preparada em **http://localhost:8081**, no notebook da apresentação, em `http-local` e `sem-integracoes`. As duas carteiras têm operações simuladas e usam cotações persistidas.
 
-## Apresentação acadêmica — 24/11/2026
+O ensaio autenticado de **20/11** aprovou **7/7 etapas**. O percurso mostra o dashboard, as posições, o histórico de compras e vendas e o retorno à tela de origem. Em seguida, alterna de `ADMIN` para `USER` para mostrar a consulta com permissões de leitura. O roteiro registra a versão implantada e as verificações ainda pendentes. [Roteiro da apresentação](docs/APRESENTACAO-DOCKER.md)
 
-O roteiro principal usa o Docker limpo em `http://localhost:8081`, com transporte `http-local` e modo `sem-integracoes`. As carteiras preparadas usam as cotações já persistidas. O [roteiro de apresentação](docs/APRESENTACAO-DOCKER.md) registra o ensaio autenticado e a versão implantada.
+[PRD](docs/PRD.md) · [Execução em desenvolvimento](#como-executar-em-desenvolvimento) · [Testes e cobertura](#testes-e-qualidade) · [Documentação técnica](#documentação-técnica)
 
-| Modo da apresentação | Integrações |
-| --- | --- |
-| `sem-integracoes` | BrasilAPI, ViaCEP, BRAPI e Alpha Vantage ficam desativadas. |
-| `integracoes-cadastrais` | Janela temporária do Docker limpo para BrasilAPI e ViaCEP. As integrações de mercado ficam desativadas. |
-| `com-integracoes` | Acesso autorizado aos quatro provedores, com credenciais próprias no backend para BRAPI e Alpha Vantage. |
-
-## Sobre o projeto
-
-O Gestão de Ações centraliza informações que normalmente ficam distribuídas entre planilhas e consultas de mercado. O histórico de operações é a base dos cálculos financeiros; os provedores externos complementam o acompanhamento com dados cadastrais e cotações.
-
-O núcleo atual é focado em carteiras de ações, com posição consolidada por ativo e indicadores separados por moeda. As regras gerais estão no [PRD](docs/PRD.md), e as especificações detalhadas estão no [OpenSpec](openspec/specs).
-
-## ✨ Principais funcionalidades
+## Funcionalidades implementadas
 
 | Área | Recursos disponíveis |
 | --- | --- |
-| **Sessão e perfis** | Login com JWT em cookie HttpOnly e proteção CSRF. Logout revoga a sessão no backend. USER consulta dados financeiros compartilhados. ADMIN também executa os comandos financeiros e administra usuários, incluindo cadastro, alteração de perfil e situação e emissão de códigos de definição ou redefinição de senha. |
 | **Ações BRASIL/EUA** | Cadastro validado por ticker e mercado, listagem, consulta e atualização manual de cotação no detalhe da ação. |
 | **Corretoras** | Cadastro por CNPJ, consulta cadastral, validação de endereço e consulta por ID ou CNPJ. |
 | **Carteiras** | Criação, consulta, renomeação e exclusão de carteiras sem operações, snapshots ou histórico de custódia/estorno. Seleção de carteira compartilhada entre telas. |
 | **Custódia interna** | Transferência entre corretoras existentes, atribuição do grupo sem corretora, histórico com filtros/detalhe e estorno retroativo auditável no detalhe da Carteira. |
 | **Compras e vendas** | Registro e consulta de operações, corretora opcional, prévia histórica de compra e sugestão de preço de venda, ambas editáveis. |
 | **Posições e resultados** | Quantidade atual, preço médio, custo, cotação persistida, valor atual, resultados realizados e não realizados e rentabilidade. |
-| **Dashboard** | Resumo por moeda, histórico patrimonial, distribuição da carteira, desempenho por ativo com resultado não realizado e rentabilidade complementar, e resultados realizados individuais. Registro de operação em dialog contextual; posições detalhadas disponíveis na Carteira. |
+| **Dashboard** | Resumo por moeda, histórico patrimonial, distribuição da carteira, desempenho por ativo com resultado não realizado e rentabilidade complementar, e resultados realizados individuais. Registro de operação em diálogo contextual. Posições detalhadas na Carteira. |
 | **Evolução patrimonial** | Criação manual de snapshots e visualização das observações históricas por moeda. |
 
-- **Atualizar dados** recarrega resumo, posições, resultados realizados e evolução patrimonial com os dados persistidos.
-- **Atualizar cotações** é uma ação do ADMIN no Dashboard. O backend seleciona os ativos das posições abertas da carteira e consulta os provedores conforme as regras de consumo. Cada ativo recebe um resultado de atualização, ausência de nova cotação ou falha. O lote admite sucesso parcial e preserva a última cotação válida quando a tentativa de um ativo falha.
-- O ADMIN também pode atualizar a cotação de um ativo no detalhe da ação. Essas atualizações preservam os preços das operações e os snapshots existentes.
+**Atualizar dados** relê os indicadores persistidos. **Atualizar cotações** permite ao `ADMIN` consultar os provedores para os ativos das posições abertas, com resultado por ativo e preservação da última cotação válida em caso de falha. A cotação individual também pode ser atualizada pelo `ADMIN` no detalhe da ação. Preços de operações e snapshots ficam preservados.
 
-## 🖼️ Demonstração da aplicação
+## Autenticação e perfis
 
-### Dashboard
+O login usa JWT em cookie HttpOnly e proteção CSRF para mutações. O logout revoga a sessão. Os dados financeiros são compartilhados entre usuários autorizados.
 
-Resumo da carteira em BRL e USD, com patrimônio e resultado não realizado em destaque, custo e rentabilidade complementares, seguido por histórico patrimonial, distribuição, desempenho e resultados realizados.
-
-**Captura histórica:** a imagem abaixo antecede a reorganização do Dashboard e não representa seu layout atual.
-
-![Dashboard com resumo financeiro separado por moeda](docs/img/dashboard.png)
-
-### Análise por ativo
-
-Distribuição da carteira por ativo e moeda, seguida por desempenho com resultado não realizado monetário e rentabilidade percentual complementar na mesma leitura por ativo. O comparativo independente Custo × Valor atual e o gráfico percentual separado foram removidos do Dashboard.
-
-**Captura histórica:** a imagem abaixo mostra a organização anterior, incluindo o comparativo removido. Não há captura atualizada disponível no projeto.
-
-![Análise por ativo com composição e comparação de valores](docs/img/dashboard-analise-por-ativo.png)
-
-### Distribuição de posição por corretora
-
-No detalhe da Carteira, em **Posições abertas**, cada ativo possui uma seção expansível com nomes das corretoras e quantidades líquidas derivadas das operações financeiras e movimentações efetivas de custódia. Operações sem corretora são agrupadas em **Sem corretora informada**. A distribuição é informativa: não comprova custódia externa nem executa transferências junto às instituições ou conciliação com extratos.
-
-O replay cronológico preserva quantidades decimais exatas, saldos negativos e o primeiro déficit histórico, mesmo após regularização. Agrupamentos zerados não geram linhas quantitativas, mas seus avisos históricos permanecem identificáveis. A reconciliação compara todos os saldos, inclusive negativos, com a posição consolidada do mesmo conjunto consistente de operações; divergências são apresentadas sem correção automática.
-
-Consulta: `GET /carteiras/{carteiraId}/posicoes/distribuicao-corretoras`. Retorna somente posições consolidadas abertas; carteira sem posições retorna coleção vazia, e carteira inexistente retorna 404. O endpoint é separado do contrato atual de posições. Corretora continua opcional; novas vendas também validam saldo local e histórico, sem mudar fórmulas consolidadas. Falhas do painel não ocultam a tabela consolidada. `primeiroDeficit` identifica `dominio` FINANCEIRO/CUSTODIA, `id`, `natureza`, `dataEfetiva`, `posicaoCronologica` e `saldoAposEvento`; a posição usa `ordemNoDia` no financeiro ou âncora/fração textual na custódia.
-
-### Movimentações de custódia
-
-No detalhe da Carteira, **Movimentar custódia** registra TRANSFERENCIA entre corretoras distintas ou ATRIBUICAO do grupo **Sem corretora informada** para uma corretora existente. A carteira vem do contexto; informe ação, natureza, corretoras aplicáveis, quantidade e data efetiva. O saldo auxiliar é atual e não garante disponibilidade na data retroativa: o backend valida todo o histórico, inclusive eventos posteriores.
-
-O histórico de custódia é separado do financeiro e permite filtros por natureza/situação. Cada original tem identidade `(MOVIMENTACAO,id)` e situação ATIVA/ESTORNADA; o registro de estorno tem identidade `(ESTORNO,id)`, vínculo com a original e situação nula. O detalhe é sempre o da original. **Estornar** exige confirmação e aceita motivo opcional de até 1.000 caracteres; neutraliza o efeito desde a posição original, preserva auditoria e pode ser rejeitado por dependências posteriores. Não cria transferência inversa.
-
-Custódia não altera a compra, quantidade consolidada, preço médio, custo, resultados, rentabilidade ou patrimônio para as mesmas operações/cotações, nem cria snapshot automaticamente. Não há edição/exclusão de movimentações, endpoint individual de estorno, transferência entre carteiras ou integração institucional. Após POST confirmado, histórico e distribuição são recarregados independentemente; falha de leitura mantém a confirmação e oferece retry somente do GET afetado.
-
-### Registro de operações
-
-Compras e vendas recebem ativo, data, quantidade e preço unitário, com corretora opcional. Na compra, a prévia histórica pode preencher uma sugestão de preço que permanece editável.
-
-A carteira capturada é identificada no cabeçalho do formulário, tanto na página quanto no dialog, sem bloco contextual duplicado. **Captura histórica:** a imagem abaixo ainda apresenta esse bloco, removido na reorganização; regras, envio e navegação das operações permanecem preservados.
-
-![Formulário de registro de compra com preço unitário e corretora opcional](docs/img/operacao-compra.png)
-
-### Detalhes da carteira
-
-Consulta das posições abertas e do histórico da carteira selecionada. O histórico usa a mesma coleção da página Operações, com tabela em desktop, cartões em telas estreitas e retorno à tela de origem pelo detalhe da operação.
-
-![Detalhes da carteira com posições e operações](docs/img/carteira-detalhes.png)
-
-### Ações
-
-Consulta dos ativos cadastrados, identificados por ticker, mercado e moeda, com suas cotações persistidas.
-
-![Listagem das ações cadastradas e suas cotações](docs/img/acoes.png)
-
-### Evolução patrimonial
-
-Acompanhamento do patrimônio por moeda a partir de snapshots registrados manualmente. Consultar o gráfico não cria observações nem reconstrói o passado.
-
-![Evolução patrimonial baseada em snapshots separados por moeda](docs/img/evolucao-patrimonial.png)
-
-## Regras financeiras
-
-Os cálculos oficiais ficam no backend e utilizam `BigDecimal`, com precisão e arredondamento definidos nas regras do projeto.
-
-| Conceito | Comportamento implementado |
+| Perfil | Acesso |
 | --- | --- |
-| **Compra e preço médio** | A compra aumenta quantidade e custo. `Novo preço médio = (custo anterior + quantidade comprada × preço de compra) / nova quantidade`. |
-| **Venda parcial** | Reduz quantidade e custo proporcionalmente, preservando o preço médio unitário remanescente. |
-| **Venda total** | Zera quantidade, custo e preço médio. Uma nova compra inicia novamente a formação da posição. |
-| **Resultado realizado** | `(Preço de venda − preço médio anterior) × quantidade vendida`. Permanece separado do custo das ações restantes. |
-| **Valor atual** | `Quantidade aberta × cotação persistida`. |
-| **Resultado não realizado** | `Valor atual − custo da posição`. |
-| **Rentabilidade** | `Resultado não realizado / custo positivo × 100`. |
-| **Patrimônio** | Soma do valor atual das posições abertas, separada por moeda; não representa saldo em dinheiro de uma conta de investimentos. |
+| `USER` | Consulta carteiras, ativos, corretoras, operações, custódia e indicadores. |
+| `ADMIN` | Também executa os comandos autorizados e administra usuários, incluindo cadastro, mudança de perfil ou situação e emissão de códigos para definição e redefinição de senha. |
 
-- Venda acima da quantidade cronologicamente disponível é rejeitada, inclusive se uma inserção retroativa invalidar operações posteriores.
-- Novas vendas exigem saldo na corretora informada ou no grupo sem corretora; saldo de outro grupo não pode financiá-las. Compras/vendas retroativas também preservam custódias ativas e não criam, agravam ou prolongam déficits históricos. Negativos locais legados continuam consultáveis, sem liberar novas escritas inválidas.
-- O processamento respeita `dataOperacao` e `ordemNoDia`. A ordem no dia e o `valorTotal` são gerados pelo backend.
-- Quantidade e preço devem ser positivos e representáveis com até 13 dígitos inteiros e seis casas decimais. Ações brasileiras exigem quantidade inteira; datas futuras não são aceitas.
-- BRL e USD não são somados em um total convertido. A cotação mais recente pode estar defasada e não modifica os preços das operações já registradas.
+O primeiro ADMIN é criado pelo bootstrap descrito no guia. A homologação de autenticação incluiu HTTPS local e PostgreSQL descartável. [Guia de autenticação](docs/AUTENTICACAO.md)
 
-**Preço da operação:** o formulário de COMPRA consulta o fechamento bruto da data exata como sugestão inicial, sem substituir por pregão vizinho ou preço ajustado. A VENDA pode sugerir o preço da última compra aplicável na carteira. O usuário pode editar o valor; `POST /operacoes` exige e utiliza o preço final informado, sem nova consulta histórica. Uma falha na prévia não impede o registro com preço válido preenchido manualmente.
-
-## Integrações externas
-
-### BRAPI
-
-A [BRAPI](https://brapi.dev/) valida e fornece cotações de ações brasileiras por `/api/quote/{ticker}`. A prévia de compra utiliza `/api/v2/stocks/historical`, com intervalo diário e a data solicitada.
-
-### Alpha Vantage
-
-A [Alpha Vantage](https://www.alphavantage.co/) fornece dados de ações americanas. O cadastro bem-sucedido realiza `SYMBOL_SEARCH` e `GLOBAL_QUOTE`, com intervalo configurável de **1100 ms** por padrão entre as duas chamadas, sem retry automático ou terceira consulta.
-
-A atualização de uma ação já cadastrada usa `GLOBAL_QUOTE`, com reutilização de cotação e cooldown de 15 minutos por padrão. Essa política pertence à atualização, não ao cadastro nem à prévia histórica. Durante o cooldown, uma falha anterior também pode ser reapresentada sem nova chamada; a coordenação de tentativas é local à instância.
-
-A prévia de COMPRA EUA utiliza `TIME_SERIES_DAILY` em modo `compact`, com cobertura histórica limitada e fechamento da data exata.
-
-### BrasilAPI
-
-A [BrasilAPI](https://brasilapi.com.br/) fornece dados cadastrais pelo CNPJ no cadastro da corretora, via `/api/cnpj/v1/{cnpj}`. CNPJ duplicado é rejeitado; situação cadastral não ativa exige confirmação explícita. A consulta interna por CNPJ procura uma corretora já cadastrada.
-
-### ViaCEP
-
-O [ViaCEP](https://viacep.com.br/) valida o CEP obtido no cadastro da corretora e fornece os dados de endereço, via `/ws/{cep}/json/`.
-
-As integrações ficam isoladas em adapters no backend. BRAPI usa Bearer token e Alpha Vantage recebe a chave na consulta; nenhuma chave é enviada ao frontend. BrasilAPI e ViaCEP não exigem chave na configuração atual. Timeouts, limites de requisição e respostas inválidas são tratados explicitamente. Cotas e cobertura dependem do provedor; não há garantia de cotação em tempo real ou polling automático.
-
-## 🛠️ Tecnologias e ferramentas
+## Tecnologias e ferramentas
 
 | Camada | Tecnologias utilizadas |
 | --- | --- |
-| **Backend** | Java 17, Spring Boot 4.1.0, Spring MVC, Bean Validation, Spring Data JPA, RestClient e Maven Wrapper. |
+| **Backend** | Java 17, Spring Boot 4.1.0, Spring MVC, Spring Security, Bean Validation, Spring Data JPA, RestClient e Maven Wrapper. |
 | **Frontend** | Angular 22.1.4, TypeScript, Angular Material/CDK, RxJS, componentes standalone e SCSS. |
 | **Banco de dados** | PostgreSQL, Liquibase para migrations e H2 exclusivamente nos testes. |
 | **Testes e API** | JUnit, Mockito, testes Spring, Vitest/jsdom, springdoc/OpenAPI, Swagger UI e coleção Postman. |
@@ -161,10 +50,11 @@ As integrações ficam isoladas em adapters no backend. BRAPI usa Bearer token e
 
 ```mermaid
 flowchart TD
-    A[Frontend Angular] --> B[API REST Spring Boot]
+    A[Frontend Angular] -->|HTTP de mesma origem /api| B[API REST Spring Boot e Spring Security]
     B --> C[Serviços e regras de negócio]
     C --> D[Repositories / JPA]
     D --> E[(PostgreSQL)]
+    L[Liquibase] --> E
     C --> F[Providers e adapters]
     F --> G[BRAPI]
     F --> H[Alpha Vantage]
@@ -183,15 +73,13 @@ docs/                     PRD, coleção Postman e imagens
 openspec/                  especificações e histórico de alterações
 ```
 
-Detalhes adicionais: [frontend](frontend/README.md), [PRD](docs/PRD.md), [specs OpenSpec](openspec/specs) e [diretrizes de manutenção](AGENTS.md). O Graphify oferece um grafo local de apoio à leitura das dependências; `graphify-out/` não é versionado.
+## Como executar em desenvolvimento
 
-## 🚀 Como executar o projeto em desenvolvimento
-
-Para 24/11, use o [roteiro acadêmico](docs/APRESENTACAO-DOCKER.md). As instruções abaixo são para desenvolvimento local.
+Para executar a aplicação autenticada em desenvolvimento, siga a opção **Sem Docker**, que usa o proxy Angular e a exceção HTTP direta em loopback. Para usar a instância Docker já preparada para a apresentação, siga o [roteiro operacional da demonstração](docs/APRESENTACAO-DOCKER.md#roteiro-da-apresentação).
 
 ### Com Docker Compose
 
-**Pendência operacional:** a composição abaixo antecede o aceite de segurança e ainda publica HTTP, sem injetar as chaves AUTH_JWT_SECRET e AUTH_RESET_SECRET. Estes passos não representam implantação autenticada homologada. A alternativa operacional homologada localmente está em compose.operacional.yaml e [OPERACIONAL-HTTPS.md](docs/OPERACIONAL-HTTPS.md); não combinar com este Compose. Para qualquer execução, não remover Secure/CSRF, ampliar CORS ou confiar em headers arbitrários para fazê-la funcionar. O volume PostgreSQL é persistente e não deve ser usado como banco de testes da change.
+**Composição legada de desenvolvimento.** Os comandos abaixo documentam a configuração HTTP do `compose.yaml`. Ela não injeta `AUTH_JWT_SECRET` nem `AUTH_RESET_SECRET`, exigidos na inicialização web do backend atual. O uso autenticado dessa composição exigiria configuração adicional das chaves e do transporte. Para desenvolvimento local autenticado, siga **Sem Docker**. A composição operacional homologada em HTTPS tem configuração própria em `compose.operacional.yaml` e no [guia HTTPS](docs/OPERACIONAL-HTTPS.md). Mantenha as composições separadas, preserve as proteções Secure e CSRF, as origens permitidas e a validação de cabeçalhos. Reserve o volume PostgreSQL persistente aos dados do ambiente.
 
 Requer Docker Engine/Desktop com Compose e containers Linux; no ambiente Windows homologado, utiliza WSL2. A primeira construção requer acesso aos repositórios de imagens e dependências. Não exige Java ou Node instalados no host.
 
@@ -311,7 +199,7 @@ Erros seguem `timeStamp`, `status`, `error`, `message`, `path`, `code` e `detail
 
 Custódia usa 400 para estrutura/data futura, 404 para referências/contexto e 409 para saldo, histórico, limite, duplicidade, integridade ou concorrência reconhecida. `POSICAO_CUSTODIA_INDISPONIVEL` pode trazer a causa em `details.motivo`; não substituir esse código pelo motivo. Não há retry automático de escrita nem idempotency key.
 
-Na exclusão de carteira, operações financeiras precedem snapshots, que precedem histórico de custódia/estorno: códigos `CARTEIRA_POSSUI_OPERACOES`, `CARTEIRA_POSSUI_SNAPSHOTS` e `CARTEIRA_POSSUI_MOVIMENTACOES_CUSTODIA`, respectivamente. Uma original estornada continua sendo histórico e não libera exclusão.
+Na exclusão de carteira, operações financeiras precedem snapshots, que precedem histórico de custódia/estorno: códigos `CARTEIRA_POSSUI_OPERACOES`, `CARTEIRA_POSSUI_SNAPSHOTS` e `CARTEIRA_POSSUI_MOVIMENTACOES_CUSTODIA`, respectivamente. Uma original estornada continua sendo histórico e não libera exclusão. A descrição atual do DELETE no OpenAPI ainda omite o código referente à custódia. A regra descrita aqui reflete a validação do serviço.
 
 </details>
 
@@ -321,9 +209,14 @@ Backend e Angular devem ser entregues de forma coordenada: `primeiroDeficit` ago
 
 Se houver retorno a backend incompatível com custódia, suspenda as escritas até restaurar uma versão compatível. Preserve as tabelas, originais, estornos e registros Liquibase; não executar drop, limpar auditoria ou marcar reversões fictícias. O rollback estrutural de ambos os changeSets 008 é bloqueado explicitamente para preservar auditoria/integridade e exige plano separado e autorização. Não há deploy automatizado ou comando de rollback destrutivo suportado.
 
-## 🧪 Testes e qualidade
+## Testes e qualidade
 
-O backend possui testes de regras financeiras, contratos REST/OpenAPI, persistência, integridade, concorrência e adapters com respostas simuladas. O frontend possui testes de componentes, serviços, rotas, dialogs, precisão decimal e gráficos com Vitest/jsdom. Essas suítes não substituem a homologação das credenciais e dos planos reais dos provedores.
+O backend tem testes de regras financeiras, REST/OpenAPI, persistência, integridade, concorrência e integrações simuladas. O frontend tem testes de componentes, serviços, rotas, precisão decimal e gráficos. Os portões de JaCoCo e Vitest exigem no mínimo **80% de linhas e 80% de ramos** por projeto.
+
+O workflow **Testes e cobertura** passou no [PR #33](https://github.com/JubsJB/GestaoAcoes/actions/runs/44832753301) e no [push pós-merge da main](https://github.com/JubsJB/GestaoAcoes/actions/runs/44835729766). Em cada execução, o backend teve **2.476 aprovados e 207 ignorados**, sem falhas ou erros, e o frontend teve **1.171 aprovados**. Os resultados locais, remotos e de homologação têm escopos próprios. [Guia de testes, cobertura e TDD](docs/validacoes-automatizadas.md)
+
+<details>
+<summary>Comandos locais e verificações direcionadas</summary>
 
 ```powershell
 # Raiz: suíte backend e empacotamento
@@ -343,21 +236,150 @@ openspec validate --all --strict
 git diff --check
 ```
 
-O [guia de validações automatizadas](docs/validacoes-automatizadas.md) descreve o CI e os portões de JaCoCo e Vitest, ambos com mínimo de 80% em linhas e ramos.
+- **Histórico de operações, 20/11.** 46 testes direcionados, build de produção e conferência das duas telas no Chrome isolado. A evidência cobre os dois históricos. O escopo integral da tarefa 6.5 permanece aberto. [Registro no OpenSpec](openspec/changes/modernizar-identidade-visual-e-experiencia-frontend/tasks.md#6-carteiras-ativos-corretoras-e-operações)
+- **Commit operacional, 20/11.** 62 testes Java e 42 testes Node direcionados aprovados em isolamento, com seis configurações Compose renderizadas com valores fictícios. [Ensaio autenticado](openspec/changes/apresentar-em-http-loopback/tasks.md#ensaio-autenticado-de-20112026)
 
-| Evidência | Escopo e resultado |
+O build de produção valida a compilação e os templates do Angular. Há avisos conhecidos de budget do bundle inicial e do estilo da evolução. O CI publica relatórios de testes e cobertura.
+
+</details>
+
+## Documentação técnica
+
+- [PRD](docs/PRD.md) e [especificações OpenSpec](openspec/specs) para requisitos, regras financeiras e contratos.
+- [Guia do frontend](frontend/README.md) e [guia de autenticação](docs/AUTENTICACAO.md) para execução, perfis e integração.
+- [Coleção Postman](docs/api/gestao-acoes.postman_collection.json) para exemplos de API. O Swagger está disponível com a aplicação em execução, conforme o guia de autenticação.
+- [Roteiro da apresentação](docs/APRESENTACAO-DOCKER.md), [homologação HTTPS](docs/OPERACIONAL-HTTPS.md) e [dados fictícios offline](docs/DADOS-DEMONSTRACAO-OFFLINE.md) para operação e evidências.
+- [Guia de validações](docs/validacoes-automatizadas.md) e [GitHub Actions](https://github.com/JubsJB/GestaoAcoes/actions/workflows/coverage.yml) para cobertura e histórico do CI.
+
+## Telas e fluxos de consulta
+
+As capturas ilustram a interface com conjuntos de dados diferentes dos usados na instância Docker preparada para a apresentação. Nomes, contagens e valores podem variar. O [roteiro da apresentação](docs/APRESENTACAO-DOCKER.md) reúne as evidências e a configuração do ambiente ensaiado.
+
+<details>
+<summary>Ver telas e fluxos da aplicação</summary>
+
+### Dashboard
+
+Resumo da carteira em BRL e USD, com patrimônio e resultado não realizado em destaque, custo e rentabilidade complementares, seguido por histórico patrimonial, distribuição, desempenho e resultados realizados.
+
+![Dashboard com patrimônio, resultados e rentabilidade separados em BRL e USD](docs/img/dashboard.png)
+
+### Análise por ativo
+
+Distribuição da carteira por ativo e moeda, seguida por desempenho com resultado não realizado monetário e rentabilidade percentual complementar na mesma leitura por ativo. O comparativo independente Custo × Valor atual e o gráfico percentual separado foram removidos do Dashboard.
+
+[Ver captura da distribuição da carteira e do desempenho por ativo](docs/img/dashboard-analise-por-ativo.png).
+
+### Distribuição de posição por corretora
+
+No detalhe da Carteira, em **Posições abertas**, cada ativo possui uma seção expansível com nomes das corretoras e quantidades líquidas derivadas das operações financeiras e movimentações efetivas de custódia. Operações sem corretora são agrupadas em **Sem corretora informada**. A distribuição é informativa: não comprova custódia externa nem executa transferências junto às instituições ou conciliação com extratos.
+
+O replay cronológico preserva quantidades decimais exatas, saldos negativos e o primeiro déficit histórico, mesmo após regularização. Agrupamentos zerados não geram linhas quantitativas, mas seus avisos históricos permanecem identificáveis. A reconciliação compara todos os saldos, inclusive negativos, com a posição consolidada do mesmo conjunto consistente de operações; divergências são apresentadas sem correção automática.
+
+Consulta: `GET /carteiras/{carteiraId}/posicoes/distribuicao-corretoras`. Retorna somente posições consolidadas abertas; carteira sem posições retorna coleção vazia, e carteira inexistente retorna 404. O endpoint é separado do contrato atual de posições. Corretora continua opcional; novas vendas também validam saldo local e histórico, sem mudar fórmulas consolidadas. Falhas do painel não ocultam a tabela consolidada. `primeiroDeficit` identifica `dominio` FINANCEIRO/CUSTODIA, `id`, `natureza`, `dataEfetiva`, `posicaoCronologica` e `saldoAposEvento`; a posição usa `ordemNoDia` no financeiro ou âncora/fração textual na custódia.
+
+### Movimentações de custódia
+
+No detalhe da Carteira, **Movimentar custódia** registra TRANSFERENCIA entre corretoras distintas ou ATRIBUICAO do grupo **Sem corretora informada** para uma corretora existente. A carteira vem do contexto; informe ação, natureza, corretoras aplicáveis, quantidade e data efetiva. O saldo auxiliar é atual e não garante disponibilidade na data retroativa: o backend valida todo o histórico, inclusive eventos posteriores.
+
+O histórico de custódia é separado do financeiro e permite filtros por natureza/situação. Cada original tem identidade `(MOVIMENTACAO,id)` e situação ATIVA/ESTORNADA; o registro de estorno tem identidade `(ESTORNO,id)`, vínculo com a original e situação nula. O detalhe é sempre o da original. **Estornar** exige confirmação e aceita motivo opcional de até 1.000 caracteres; neutraliza o efeito desde a posição original, preserva auditoria e pode ser rejeitado por dependências posteriores. Não cria transferência inversa.
+
+Custódia não altera a compra, quantidade consolidada, preço médio, custo, resultados, rentabilidade ou patrimônio para as mesmas operações/cotações, nem cria snapshot automaticamente. Não há edição/exclusão de movimentações, endpoint individual de estorno, transferência entre carteiras ou integração institucional. Após POST confirmado, histórico e distribuição são recarregados independentemente; falha de leitura mantém a confirmação e oferece retry somente do GET afetado.
+
+### Registro de operações
+
+Compras e vendas recebem ativo, data, quantidade e preço unitário, com corretora opcional. Na compra, a prévia histórica pode preencher uma sugestão de preço que permanece editável.
+
+O formulário identifica a carteira no cabeçalho, tanto na página quanto no diálogo. A tela **Operações** mostra compras e vendas em ordem cronológica e permite abrir o detalhe de cada registro.
+
+![Histórico de compras e vendas com preços, quantidades e corretoras](docs/img/operacoes.png)
+
+[Captura histórica do formulário de compra](docs/img/operacao-compra.png).
+
+### Detalhes da carteira
+
+Consulta das posições abertas e do histórico da carteira selecionada. O histórico usa a mesma coleção da página Operações, com tabela em desktop, cartões em telas estreitas e retorno à tela de origem pelo detalhe da operação.
+
+![Detalhe da carteira com identificação e tabela de posições abertas](docs/img/carteira-detalhes.png)
+
+### Ações
+
+Consulta dos ativos cadastrados, identificados por ticker, mercado e moeda, com suas cotações persistidas.
+
+[Ver captura da consulta e da listagem de ações](docs/img/acoes.png).
+
+### Usuários
+
+A área administrativa mostra as contas cadastradas, os perfis, a situação da conta e o estado da definição de senha.
+
+![Tela de administração com perfis ADMIN e USER e situação das contas](docs/img/usuarios.png)
+
+### Evolução patrimonial
+
+Acompanhamento do patrimônio por moeda a partir de snapshots registrados manualmente. Consultar o gráfico não cria observações nem reconstrói o passado.
+
+![Histórico do patrimônio com gráficos e registros separados em BRL e USD](docs/img/evolucao-patrimonial.png)
+
+</details>
+
+## Regras financeiras
+
+Os cálculos oficiais ficam no backend e utilizam `BigDecimal`, com precisão e arredondamento definidos nas regras do projeto.
+
+| Conceito | Comportamento implementado |
 | --- | --- |
-| 18/11/2026 — validação isolada de dados fictícios | Backend com 2.683 testes contabilizados, 2.476 aprovados e 207 ignorados, sem falhas. JaCoCo: 96,25% de linhas e 84,90% de ramos. Angular: 1.171 testes aprovados, 98,29% de linhas e 92,00% de ramos. |
-| 20/11/2026 — histórico de operações | 46 testes direcionados, build de produção e conferência das duas telas em Chrome isolado. A implantação e o aceite visual constam na [tarefa 6.5](openspec/changes/modernizar-identidade-visual-e-experiencia-frontend/tasks.md#6-carteiras-ativos-corretoras-e-operações). |
-| 20/11/2026 — commit operacional | 62 testes Java direcionados e 42 testes Node aprovados em isolamento. Seis configurações Compose renderizadas com valores fictícios. O [ensaio autenticado](openspec/changes/apresentar-em-http-loopback/tasks.md#ensaio-autenticado-de-20112026) tem registro próprio. |
+| **Compra e preço médio** | A compra aumenta quantidade e custo. `Novo preço médio = (custo anterior + quantidade comprada × preço de compra) / nova quantidade`. |
+| **Venda parcial** | Reduz quantidade e custo proporcionalmente, preservando o preço médio unitário remanescente. |
+| **Venda total** | Zera quantidade, custo e preço médio. Uma nova compra inicia novamente a formação da posição. |
+| **Resultado realizado** | `(Preço de venda − preço médio anterior) × quantidade vendida`. Permanece separado do custo das ações restantes. |
+| **Valor atual** | `Quantidade aberta × cotação persistida`. |
+| **Resultado não realizado** | `Valor atual − custo da posição`. |
+| **Rentabilidade** | `Resultado não realizado / custo positivo × 100`. |
+| **Patrimônio** | Soma do valor atual das posições abertas, separada por moeda; não representa saldo em dinheiro de uma conta de investimentos. |
 
-Os percentuais de cobertura pertencem à [execução de 18/11](openspec/changes/preparar-dados-ficticios-offline/tasks.md#evidências).
+- Venda acima da quantidade cronologicamente disponível é rejeitada, inclusive se uma inserção retroativa invalidar operações posteriores.
+- Novas vendas exigem saldo na corretora informada ou no grupo sem corretora; saldo de outro grupo não pode financiá-las. Compras/vendas retroativas também preservam custódias ativas e não criam, agravam ou prolongam déficits históricos. Negativos locais legados continuam consultáveis, sem liberar novas escritas inválidas.
+- O processamento respeita `dataOperacao` e `ordemNoDia`. A ordem no dia e o `valorTotal` são gerados pelo backend.
+- Quantidade e preço devem ser positivos e representáveis com até 13 dígitos inteiros e seis casas decimais. Ações brasileiras exigem quantidade inteira; datas futuras não são aceitas.
+- BRL e USD não são somados em um total convertido. A cotação mais recente pode estar defasada e não modifica os preços das operações já registradas.
 
-Liquibase mantém a evolução do schema; OpenSpec registra os requisitos e suas validações. Graphify apoia consultas de dependências conforme [AGENTS.md](AGENTS.md). O build frontend valida compilação e templates; há avisos conhecidos de budget do bundle inicial e do estilo da evolução, sem impedir a compilação. Não há deploy automatizado nesta entrega.
+**Preço da operação:** o formulário de COMPRA consulta o fechamento bruto da data exata como sugestão inicial, sem substituir por pregão vizinho ou preço ajustado. A VENDA pode sugerir o preço da última compra aplicável na carteira. O usuário pode editar o valor; `POST /operacoes` exige e utiliza o preço final informado, sem nova consulta histórica. Uma falha na prévia não impede o registro com preço válido preenchido manualmente.
 
-## 🗺️ Roadmap e melhorias futuras
+## Integrações externas
 
-**Todos os itens abaixo são planejados: não estão sendo apresentados como funcionalidades entregues.** Preservações citadas indicam comportamentos atuais que devem continuar durante as melhorias. Novas regras e fontes de dados precisam ser definidas antes da implementação.
+### BRAPI
+
+A [BRAPI](https://brapi.dev/) valida e fornece cotações de ações brasileiras por `/api/quote/{ticker}`. A prévia de compra utiliza `/api/v2/stocks/historical`, com intervalo diário e a data solicitada.
+
+### Alpha Vantage
+
+A [Alpha Vantage](https://www.alphavantage.co/) fornece dados de ações americanas. O cadastro bem-sucedido realiza `SYMBOL_SEARCH` e `GLOBAL_QUOTE`, com intervalo configurável de **1100 ms** por padrão entre as duas chamadas, sem retry automático ou terceira consulta.
+
+A atualização de uma ação já cadastrada usa `GLOBAL_QUOTE`, com reutilização de cotação e cooldown de 15 minutos por padrão. Essa política pertence à atualização, não ao cadastro nem à prévia histórica. Durante o cooldown, uma falha anterior também pode ser reapresentada sem nova chamada; a coordenação de tentativas é local à instância.
+
+A prévia de COMPRA EUA utiliza `TIME_SERIES_DAILY` em modo `compact`, com cobertura histórica limitada e fechamento da data exata.
+
+### BrasilAPI
+
+A [BrasilAPI](https://brasilapi.com.br/) fornece dados cadastrais pelo CNPJ no cadastro da corretora, via `/api/cnpj/v1/{cnpj}`. CNPJ duplicado é rejeitado; situação cadastral não ativa exige confirmação explícita. A consulta interna por CNPJ procura uma corretora já cadastrada.
+
+### ViaCEP
+
+O [ViaCEP](https://viacep.com.br/) valida o CEP obtido no cadastro da corretora e fornece os dados de endereço, via `/ws/{cep}/json/`.
+
+As integrações ficam isoladas em adapters no backend. BRAPI usa Bearer token e Alpha Vantage recebe a chave na consulta; nenhuma chave é enviada ao frontend. BrasilAPI e ViaCEP não exigem chave na configuração atual. Timeouts, limites de requisição e respostas inválidas são tratados explicitamente. Cotas e cobertura dependem do provedor; não há garantia de cotação em tempo real ou polling automático.
+
+## Limitações e pendências
+
+A demonstração foi ensaiada localmente. A implantação em produção permanece fora do escopo da entrega. As [tarefas ativas do OpenSpec](openspec/changes) registram o trabalho restante de modernização visual, validação de transportes e carga do catálogo fictício.
+
+Não há envio de ordens, importação automática de negociações, impostos, taxas, dividendos ou eventos corporativos. Não há edição/exclusão de operações nem exclusão de ações/corretoras na API. Listagens e evolução não possuem paginação; snapshots são manuais. Carteiras não são isoladas por proprietário; não há cadastro público, refresh token, recuperação por e-mail ou senha escolhida por ADMIN. O cadastro de corretora valida dados cadastrais e endereço, sem comprovar autorização regulatória para atuação financeira.
+
+A rotação da credencial PostgreSQL exposta historicamente segue sem comprovação. [Registro operacional](docs/APRESENTACAO-DOCKER.md#escopo-e-autorizações)
+
+## Melhorias futuras
+
+As melhorias abaixo permanecem planejadas.
 
 ### Ações
 
@@ -382,7 +404,6 @@ Liquibase mantém a evolução do schema; OpenSpec registra os requisitos e suas
 
 - Adicionar filtros por ativo, resultado não realizado e rentabilidade nas posições abertas.
 - Validar e aprimorar a experiência de “Atualizar dados”, preservando a distinção entre recarregar indicadores e consultar cotações.
-- Manter BRL e USD visualmente separados.
 
 ### Novos indicadores financeiros
 
@@ -397,22 +418,17 @@ Liquibase mantém a evolução do schema; OpenSpec registra os requisitos e suas
 
 ### Usuários e segurança
 
-- As 56 tarefas da change de autenticação e gestão de usuários foram concluídas e aprovadas tecnicamente, incluindo documentação/ferramentas, Angular e homologação operacional HTTPS local. Isso não constitui implantação nem declaração de prontidão de produção.
-- Associação de dados a proprietários e isolamento de carteiras/operações são evolução futura que exigiria nova decisão de negócio/change. **Não existem nesta entrega:** os dados são compartilhados entre identidades autorizadas.
-- Preservar a separação entre homologação local HTTPS/PostgreSQL descartável e implantação de produção; consultar docs/OPERACIONAL-HTTPS.md.
+- Definir permissões mais granulares por funcionalidade.
+- Avaliar a criação de perfis adicionais.
+- Definir regras de negócio para associar carteiras e operações a usuários e isolar seus dados.
+- Ampliar a auditoria de ações administrativas, com consulta dos registros e revisão dos eventos que precisam ser cobertos. O backend já registra eventos da gestão de usuários.
 
 ### Interface e experiência do usuário
 
-- Implementar modo noturno e alternância entre temas claro e escuro.
-- Aprimorar progressivamente responsividade, filtros, modais e experiência geral, mantendo a padronização das tabelas e componentes.
-
-## Status do projeto
-
-O projeto possui um núcleo funcional para gestão de carteiras de ações brasileiras e americanas e autenticação/administração integradas ao Angular. As 56 tarefas da change de autenticação e gestão de usuários foram concluídas e aprovadas tecnicamente, incluindo HTTPS/runtime local em recursos descartáveis e homologação PostgreSQL 17.11. O sistema não está declarado pronto para produção. Consulte [a operação HTTPS local](docs/OPERACIONAL-HTTPS.md). Interface, novos indicadores, isolamento por proprietário e expansão para outras categorias continuam evoluções separadas.
-
-**Limitações atuais:** não há envio de ordens, importação automática de negociações, impostos, taxas, dividendos ou eventos corporativos. Não há edição/exclusão de operações nem exclusão de ações/corretoras na API. Listagens e evolução não possuem paginação; snapshots são manuais. Carteiras não são isoladas por proprietário; não há cadastro público, refresh token, recuperação por e-mail ou senha escolhida por ADMIN. O cadastro de corretora valida dados cadastrais e endereço, sem comprovar autorização regulatória para atuação financeira.
-
-**Pendência de segurança já registrada:** uma credencial PostgreSQL anteriormente exposta em arquivo versionado deve ser revogada/rotacionada antes de voltar a ser utilizada. A remoção do valor atual não revoga a credencial nem elimina o histórico Git; este README não confirma rotação externa ou reescrita do histórico.
+- Evoluir a identidade visual e manter a consistência dos componentes.
+- Implementar modo escuro e alternância entre os temas claro e escuro.
+- Aprimorar tabelas, filtros, diálogos e responsividade.
+- Avaliar opções de personalização e organização dos dashboards.
 
 ## 👩‍💻 Autora
 

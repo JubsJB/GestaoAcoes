@@ -1,10 +1,37 @@
 # Apresentação acadêmica — Docker persistente
 
-Entrega: **24/11/2026**. Roteiro preparado em 16/11; **ainda não executado nem homologado como ambiente de apresentação**. Complementa `OPERACIONAL-HTTPS.md` e reutiliza `compose.operacional.yaml`, os três Dockerfiles de `ops/`, o proxy e o perfil operacional existentes. Somente o modo com integrações acrescenta `compose.apresentacao-integracoes.yaml`. Não combinar com `compose.yaml`.
+A apresentação acadêmica de **01/12/2026** usa a instância Docker já preparada em **http://localhost:8081**, com transporte `http-local` e modo `sem-integracoes`. As duas carteiras disponíveis têm ativos de mercado, operações simuladas e cotações persistidas.
+
+## Gestão de Ações — Apresentação acadêmica
+
+No Docker Desktop, localize e expanda o projeto `gademofc3279fb5761` para mostrar os três serviços. O título acima identifica o ambiente no roteiro.
+
+| Serviço | Porta ou endereço | Acesso |
+| --- | --- | --- |
+| Frontend | `127.0.0.1:8081 → 8081` | Publicado no loopback do notebook |
+| Backend | `backend:8080` | Interno, pela rede da API |
+| PostgreSQL | `postgres:5432` | Interno, pela rede do banco |
+
+O Nginx do frontend é o ponto de entrada. Ele serve o Angular e encaminha as chamadas `/api` ao backend na rede interna.
+
+**Parada observada em 21/11/2026.** Os contêineres `frontend`, `backend` e `postgres` estavam parados, com a configuração de portas preservada. O ensaio autenticado de 20/11 permanece registrado na seção de evidências.
+
+**Retomada posterior.** O projeto principal `gademofc3279fb5761` foi retomado com os três contêineres originais, as mesmas imagens, redes e volume PostgreSQL. A conferência operacional registrou PostgreSQL saudável, backend em funcionamento e resposta do frontend em `http://localhost:8081`.
+
+## Roteiro da apresentação
+
+1. No notebook da apresentação, abra `http://localhost:8081` usando o hostname `localhost`. A instância preparada serve a aplicação e a API na mesma origem.
+2. Entre com a conta `ADMIN` de demonstração fornecida pelo operador. Selecione as carteiras e mostre posições, preço médio, patrimônio e evolução por moeda.
+3. Compare o histórico na página **Operações** e no detalhe da **Carteira**. Abra uma operação e use **Voltar** para conferir o retorno à origem.
+4. Encerre a sessão, entre com a conta `USER` e consulte as mesmas carteiras. Mostre os controles disponíveis nesse perfil e encerre a sessão.
+
+Use **Atualizar dados** durante a consulta para reler os indicadores. As integrações externas ficam desativadas no roteiro principal. O conjunto auditado tem zero movimentações de custódia e zero estornos.
+
+O operador pode conferir a instância existente com `node ops/apresentacao.cjs check "$demo" --modo sem-integracoes --transporte http-local`, a partir da raiz e com `$demo` definido localmente. A verificação técnica do ambiente e o ensaio no navegador têm registros separados.
 
 ## Versão aprovada e evidências de 20/11/2026
 
-Para 24/11, use a instância já preparada em `http://localhost:8081`, no modo `sem-integracoes` com transporte `http-local`. As seções de provisionamento e transição servem para intervenções futuras autorizadas.
+O ensaio autenticado de **20/11/2026 aprovou 7/7 etapas** e conferiu login, consulta às carteiras, valores financeiros, retorno na navegação, permissões e logout.
 
 | Item | Revisão ou evidência |
 | --- | --- |
@@ -13,13 +40,15 @@ Para 24/11, use a instância já preparada em `http://localhost:8081`, no modo `
 | Imagem Angular aprovada e implantada | `sha256:df1fad36833c9e25df0c629e3ecea4a3726c7a754d71b70485fbd201dff123cd` |
 | Integridade do artefato | Os hashes dos 68 arquivos compilados conferiram entre o build aprovado, o inventário de empacotamento e os arquivos implantados. Falta um inventário contemporâneo das fontes para comprovar a correspondência integral entre as fontes atuais e o build aprovado. |
 
-A implantação substituiu somente o frontend e a imagem anterior ficou retida para rollback. A [auditoria financeira e operacional](../openspec/changes/preparar-dados-ficticios-offline/tasks.md#auditoria-financeira-e-operacional-de-20112026) e o [ensaio autenticado de sete etapas](../openspec/changes/apresentar-em-http-loopback/tasks.md#ensaio-autenticado-de-20112026) foram concluídos. O retorno a HTTPS e a carga específica do catálogo fictício no ambiente limpo permanecem pendentes.
+A atualização implantou somente o frontend e reteve a imagem anterior para rollback. Os registros detalham a [auditoria financeira e operacional](../openspec/changes/preparar-dados-ficticios-offline/tasks.md#auditoria-financeira-e-operacional-de-20112026) e o [ensaio autenticado](../openspec/changes/apresentar-em-http-loopback/tasks.md#ensaio-autenticado-de-20112026).
+
+As 7/7 etapas autenticadas referem-se ao ensaio de 20/11. A conferência posterior confirmou o funcionamento dos serviços, sem novo ensaio autenticado completo registrado. Continuam pendentes a conferência explícita dos atributos dos cookies no perfil do notebook, a sondagem de outra máquina, o retorno a HTTPS no mesmo PostgreSQL e o ensaio da carga do catálogo integralmente fictício. A recuperação e o rollback do frontend foram exercitados em simulação. O procedimento operacional está descrito abaixo.
 
 ## Escopo e autorizações
 
-Nesta etapa foram preparados script, testes isolados e documentação. Nenhum container, imagem, rede, volume, certificado, segredo ou conta de demonstração foi criado. Os comandos abaixo são **para execução futura, após autorização**. Não executar `ops/homologacao.cjs` para disponibilizar a apresentação: esse executor realiza ensaios de segurança/recuperação e descarta seus recursos.
+As seções de provisionamento, transição de transporte e manutenção servem para intervenções futuras autorizadas. O roteiro reutiliza `compose.operacional.yaml`, os Dockerfiles de `ops/`, o proxy e o perfil operacional. As extensões aplicáveis dependem do modo e transporte. A configuração de desenvolvimento `compose.yaml` é independente. `ops/homologacao.cjs` destina-se a ensaios isolados de segurança e recuperação, com descarte dos recursos do próprio ensaio. [Homologação HTTPS](OPERACIONAL-HTTPS.md)
 
-O script `ops/apresentacao.cjs` exige Windows, Docker Desktop Linux/amd64 e contexto local `desktop-linux`. Usa um único arquivo Compose, um env-file externo explícito e não imprime saídas brutas de subprocessos. Não oferece comando de exclusão. Uma falha preserva o que já foi criado; não há rollback, limpeza ou adoção automática de recursos desconhecidos.
+O script `ops/apresentacao.cjs` exige Windows, Docker Desktop Linux/amd64 e contexto local `desktop-linux`. Usa o Compose operacional como base, aplica extensões conforme o modo e o transporte e lê um arquivo de ambiente externo explícito. As saídas brutas dos subprocessos ficam suprimidas. Não oferece comando de exclusão. Falhas preservam os recursos já criados. A manutenção do frontend tem comandos explícitos de rollback e recuperação, descritos na seção correspondente.
 
 **Pendência externa:** a revogação/rotação do acesso PostgreSQL exposto historicamente permanece sem comprovação. Não ler, tentar ou reutilizar aquela credencial. Gerar um novo ambiente não comprova revogação no destino anterior. Registrar confirmação sanitizada do responsável antes de reutilizar o acesso afetado, sem senha, token ou hash do segredo.
 
@@ -57,7 +86,7 @@ O manifesto atual é versão 2 e inclui `OP_EGRESS_NETWORK` e o hash da extensã
 
 ### Confiança TLS — passo manual pendente de autorização
 
-O certificado cobre `gestaoacoes.localhost`. Se gerado em 16/11 com 30 dias, cobre os ensaios e 24/11; confirmar datas efetivas no momento da geração:
+O certificado cobre `gestaoacoes.localhost`. Se gerado em 16/11 com 30 dias, cobre os ensaios e 01/12; confirmar datas efetivas no momento da geração:
 
 ```powershell
 & 'C:/Program Files/Git/usr/bin/openssl.exe' x509 -in "$demo/server.crt" -noout -dates -ext subjectAltName
@@ -125,7 +154,7 @@ Bootstrap executa o serviço existente, one-shot não web, em `operacional,boots
 
 Usuário inicial: `admin_demo`. A senha fica no arquivo privado `AUTH_BOOTSTRAP_PASSWORD`; o script nunca a exibe. O responsável pode consultá-la localmente em editor sem compartilhamento/gravação e utilizá-la no navegador; não usar Get-Content/echo, parâmetros, relatórios ou capturas de credenciais. O container one-shot é removido pelo `--rm`; nenhum volume é removido. O arquivo privado permanece para custódia do operador e não é montado no backend normal.
 
-## 6. Partida web e acesso
+## 6. Partida web e acesso em HTTPS
 
 ```powershell
 node ops/apresentacao.cjs start "$demo" --modo sem-integracoes --autorizar-migrations
@@ -136,7 +165,9 @@ Requer bootstrap confirmado e modo explícito. Verifica arquivos/imagens/recurso
 
 Abrir `https://gestaoacoes.localhost:8443`. Conferir TLS confiável, login ADMIN e USER, seleção de carteira e consulta do Dashboard. O banco novo começa sem dados financeiros e sem USER: preparar os dados da seção 9 somente após autorização própria. Não prometer dashboard preenchido antes dessa preparação.
 
-## 7. Parada e retomada — repetíveis, preservam dados
+## 7. Parada e retomada em HTTPS
+
+Para o ambiente HTTP local, seguir a seção [HTTP local da apresentação](#http-local-da-apresentação-de-01122026).
 
 ```powershell
 node ops/apresentacao.cjs stop "$demo"
@@ -149,7 +180,7 @@ Parada em ordem frontend/backend/banco, sem exclusão. Retomada usa os mesmos ID
 
 Se um container backend for recriado por manutenção autorizada, seu IP pode mudar; o Nginx precisa ser reiniciado/recarregado para resolver o upstream novamente. Uma parada/retomada dos mesmos containers não exige recriação. Manutenção de versão/imagens e renovação de certificados devem ser ensaiadas separadamente, não durante a apresentação.
 
-## 8. Integrações híbridas — dois modos explícitos
+## 8. Integrações no fluxo HTTPS
 
 **Alternativa B aprovada exclusivamente para demonstração acadêmica local.** A ausência de allowlist foi aceita expressamente pelo usuário. A rede de saída não restringe destinos, portas, hosts da rede local ou outros endereços alcançáveis; não é política aprovada para produção. Não foi criado proxy de saída. `ExternalApiConfig.java`, TLS Java, timeouts, autenticação, Nginx e Dockerfiles permanecem inalterados.
 
@@ -198,11 +229,11 @@ O `check` valida a topologia e as redes reais; **não faz consulta aos provedore
 
 Para diagnóstico, separar resolução DNS no backend, rota pela rede de saída, handshake TLS padrão Java e resposta de provider (quota, chave, indisponibilidade). Resolução/rota/certificados reais dependem do Docker Desktop e da rede do computador, ainda não testados. A falta de resposta não autoriza ampliar confiança de proxy, desativar validação TLS ou mudar timeouts para esconder falhas. Não publicar logs brutos de URLs/headers.
 
-A preparação inicial de ativos/corretoras pelos fluxos normais requer o modo conectado e consultas autorizadas. Depois, persistir os dados e usar o modo sem integrações na apresentação principal; consultas históricas usam os registros existentes. Não prometer cadastro/atualização offline, não inventar cotações e não substituir falha por resposta fictícia. O plano de dados da seção 9 continua sem execução.
+A preparação inicial de ativos/corretoras pelos fluxos normais requer o modo conectado e consultas autorizadas. Depois, persistir os dados e usar o modo sem integrações na apresentação principal; consultas históricas usam os registros existentes. Não prometer cadastro/atualização offline, não inventar cotações e não substituir falha por resposta fictícia. A sequência ilustrativa da seção 9 permanece sem execução.
 
-## 9. Plano mínimo de dados — não executado
+## 9. Plano ilustrativo de dados — sequência não executada
 
-Para o cenário integralmente fictício e offline de 24/11, use o [procedimento de dados demonstrativos](DADOS-DEMONSTRACAO-OFFLINE.md), sujeito a autorização antes da ativação e da carga. O plano abaixo descreve a preparação com provedores reais.
+O [procedimento do catálogo integralmente fictício](DADOS-DEMONSTRACAO-OFFLINE.md) tem ensaio de carga pendente. O plano abaixo documenta uma sequência ilustrativa de preparação com provedores reais.
 
 Somente no banco exclusivo de apresentação, pelos fluxos existentes, após liberar as etapas necessárias:
 
@@ -236,6 +267,8 @@ Ensaio futuro mínimo: (1) preparar recursos e banco; (2) verificar identidade/s
 
 ## Evidência da preparação de 16/11/2026
 
+Registro histórico da preparação inicial, anterior ao ensaio documentado de 20/11.
+
 Testes direcionados: `node --test ops/apresentacao.test.cjs ops/homologacao.test.cjs`: **22 aprovados** (20 do roteiro e 2 existentes); sintaxe Node aprovada. Os testes usam funções puras/IO simulado, não Docker ou OpenSSL. A primeira preparação teve RED/GREEN registrado; na extensão de modos, cinco testes adicionais falharam antes de implementar seleção/topologia/transição e passaram depois, com mais duas verificações de redes reais/plano de recursos.
 
 Os YAMLs reais foram carregados com biblioteca local já disponível, sem instalar dependências; foi conferido que o delta só altera backend, adiciona rede e declara dois segredos externos. A composição estática dos campos alterados, normalizada, passou no mesmo validador utilizado pelo roteiro; PostgreSQL/bootstrap/frontend permaneceram iguais. Isso **não é saída de `docker compose config`**. A renderização pelo Compose instalado, suporte a `gw_priority`, rotas efetivas, DNS, TLS e providers continuam pendentes para execução autorizada. Aceite integrado/TLS do navegador, criação dos materiais, bootstrap e dados continuam pendentes. Sem mudanças nos budgets/cobertura, Compose original, aplicação, autenticação ou checkboxes.
@@ -245,10 +278,9 @@ Os YAMLs reais foram carregados com biblioteca local já disponível, sem instal
 1. Confirmar pré-requisitos, subrede, espaço e diretório privado novo; revisar pendência de revogação antiga e autorização de confiança TLS.
 2. Executar `prepare` da seção 2; conferir certificado e concluir confiança manual autorizada.
 3. Executar builds/pulls exatos da seção 3, interrompendo em cada falha; eles não foram executados nesta etapa.
-4. Depois dos artefatos e bases preparados, na raiz, com `$demo` definido como na seção 2:
+4. Com as imagens já preparadas na seção 3, prossiga na raiz do repositório com `$demo` definido como na seção 2.
 
 ```powershell
-node ops/apresentacao.cjs build "$demo"
 node ops/apresentacao.cjs resources "$demo" --modo sem-integracoes
 node ops/apresentacao.cjs check "$demo" --modo sem-integracoes
 node ops/apresentacao.cjs start-db "$demo"
@@ -261,16 +293,16 @@ node ops/apresentacao.cjs status "$demo"
 
 Executar cada linha somente se a anterior terminar com código zero. O primeiro ambiente está vazio: testar login/TLS antes de preparar dados. Para os cadastros/consultas externas autorizados, preparar os dois arquivos de API da seção 8, executar `resources/start/check --modo com-integracoes` como documentado, e depois autorizar a carga sintética pelos fluxos normais. Finalizar a carga e testar o retorno `start/check --modo sem-integracoes`. Demonstrar persistência com `stop` e retomada no mesmo modo, sem prepare/bootstrap/build. Nenhuma dessas ações foi autorizada para execução na rodada atual.
 
-## HTTP local da apresentação de 24/11/2026
+## HTTP local da apresentação de 01/12/2026
 
 O modo `http-local` usa **http://localhost:8081**. O Compose publica somente o Nginx em `127.0.0.1:8081`. Use o hostname `localhost` e a porta indicada. O ingresso rejeita outro Host e o Spring exige o proxy identificado e a origem canônica. No navegador, a API continua em `/api`. JWT e CSRF continuam com `Secure` e `SameSite=Lax`; só o token CSRF é legível pelo JavaScript. HTTP local não cifra o tráfego. A compatibilidade dos cookies deve ser conferida no navegador e perfil usados na aula.
 
 São requisitos adicionais Docker Engine 28+, Compose com suporte a `!override` e `!reset`, porta 8081 livre e apresentação com PostgreSQL, imagens originais e bootstrap registrados. Antes de autorizar a partida, conferir se o JAR HTTP leva o mesmo changelog do banco preparado. Qualquer alteração pendente no schema exige decisão própria.
 
-Após autorização, execute o procedimento no projeto `gestaoacoes` com `$demo` apontando para o **diretório privado já existente**.
+Para provisionar o transporte HTTP pela primeira vez, execute o procedimento autorizado na raiz do repositório com `$demo` apontando para o diretório privado já existente. O empacotamento offline exige a distribuição do Maven Wrapper e as dependências e plugins já disponíveis no cache local.
 
 ```powershell
-mvn -o -DskipTests package
+.\mvnw.cmd -o -DskipTests package
 node ops/apresentacao.cjs build-http "$demo"
 node ops/apresentacao.cjs start "$demo" --autorizar-migrations --modo sem-integracoes --transporte http-local
 node ops/apresentacao.cjs check "$demo" --modo sem-integracoes --transporte http-local
@@ -278,7 +310,7 @@ node ops/apresentacao.cjs check "$demo" --modo sem-integracoes --transporte http
 
 Execute cada linha só após sucesso da anterior. `build-http` é uma preparação única. Cria uma tag de backend separada e um recibo em `http-local/`, mantendo as imagens originais e os hashes do manifesto. O Nginx HTTP usa a imagem Angular já preparada e recebe a configuração verificada por montagem somente leitura, sem as montagens TLS. `start` usa o container PostgreSQL existente, verifica imagem e volume, confirma identidade e troca somente os serviços web. Se houver falha, consultar `status` e o estado pendente antes de repetir. Se sobrar `execucao.lock`, verificar se existe um operador/processo ativo antes de qualquer intervenção. Não remover recibos ou refazer `prepare`, `build` ou `bootstrap` para resolver falha de transição.
 
-`--modo` continua selecionando integrações separadamente de `--transporte`. Use `sem-integracoes` no primeiro ensaio. O modo conectado requer a preparação e autorização próprias descritas acima. A sondagem da API é independente dos cookies no navegador. No primeiro ensaio, confirmar abertura pelo hostname canônico, indisponibilidade pela rede externa, login/logout, CSRF, papéis e consulta financeira com dados já preparados. O teste isolado de cookies usa um servidor de loopback descartável e deve ser executado com a porta 8081 livre. Para repetir no Chrome instalado no caminho padrão:
+`--modo` continua selecionando integrações separadamente de `--transporte`. Use `sem-integracoes` para a apresentação ensaiada. O modo conectado requer preparação e autorização próprias. A sondagem da API e a verificação de cookies no navegador são independentes. As verificações ainda abertas constam na seção de evidências. O teste isolado de cookies usa um servidor de loopback descartável e deve ser executado com a porta 8081 livre. Para repetir no Chrome instalado no caminho padrão:
 
 ```powershell
 $env:APRESENTACAO_BROWSER_EXE = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
