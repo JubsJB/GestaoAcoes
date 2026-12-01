@@ -1,6 +1,9 @@
 # Autenticação, acesso e ferramentas
 
-Estado em 01/11/2026: backend, Angular e homologação PostgreSQL 10.4 aprovados tecnicamente. A configuração 9.4 foi implementada e homologada localmente em recursos descartáveis, conforme operacional-https.md da change, aguardando revisão. **O sistema não está declarado pronto para produção.** Este guia não autoriza deploy, bootstrap, migration ou uso de dados reais. Topologia, segredos externos, backup e recuperação: [OPERACIONAL-HTTPS.md](OPERACIONAL-HTTPS.md).
+A versão integrada à `main` pelo [PR #33](https://github.com/JubsJB/GestaoAcoes/pull/33) inclui autenticação e gestão de usuários no backend e no Angular. A mudança tem 56 tarefas marcadas como concluídas, com evidências de homologação local de HTTPS/runtime e da migration 009 em PostgreSQL 17.11 descartável. O escopo do aceite é local. [Registro da mudança](../openspec/changes/archive/2026-11-02-adicionar-autenticacao-e-gestao-de-usuarios/tasks.md)
+
+- **Homologação HTTPS.** A topologia isolada utiliza `https://gestaoacoes.localhost:8443`, com TLS no Nginx e PostgreSQL descartável no ensaio. [Guia operacional HTTPS](OPERACIONAL-HTTPS.md)
+- **Apresentação em HTTP local.** O transporte `http-local` atende em `http://localhost:8081` pelo Nginx de loopback. O ensaio autenticado de 20/11 aprovou 7/7 etapas. A conferência explícita dos atributos dos cookies no perfil do notebook, a sondagem de outra máquina e o retorno a HTTPS no mesmo PostgreSQL continuam pendentes. [Roteiro da apresentação](APRESENTACAO-DOCKER.md) · [Evidências do ensaio](../openspec/changes/apresentar-em-http-loopback/tasks.md#ensaio-autenticado-de-20112026)
 
 ## Matriz de permissões e dados compartilhados
 
@@ -20,10 +23,10 @@ A allowlist/default deny HTTP é a primeira fronteira. @PreAuthorize protege adi
 
 ## Sessões, cookies e CSRF
 
-- JWT somente em GESTAOACOES_AUTH: HttpOnly, SameSite=Lax, Path=/, sem Domain e Secure fora da exceção local explícita. Sem Bearer alternativo, refresh token, JWT no JSON ou em JavaScript/Web Storage.
-- GET /auth/csrf retorna 204/no-store e disponibiliza XSRF-TOKEN, cookie separado legível, com Path=/, SameSite=Lax e Secure em produção. Enviar o valor em X-XSRF-TOKEN em todas as mutações, inclusive login, confirmação pública, atividade e logout.
+- JWT somente no cookie `GESTAOACOES_AUTH`, com `HttpOnly`, `SameSite=Lax`, `Path=/` e sem `Domain`. O cookie mantém `Secure` no HTTPS operacional e no modo `http-local` da apresentação. A exceção `auth.allow-local-http` é específica do desenvolvimento ou teste direto em loopback. A sessão não oferece Bearer alternativo nem refresh token, e o JWT não fica no JSON, no JavaScript ou no Web Storage.
+- GET /auth/csrf retorna 204/no-store e disponibiliza XSRF-TOKEN, cookie separado legível, com `Path=/` e `SameSite=Lax`. O atributo `Secure` segue a mesma configuração de transporte do cookie JWT. Enviar o valor em X-XSRF-TOKEN em todas as mutações, inclusive login, confirmação pública, atividade e logout.
 - Login retorna 200 com identidade/perfil/prazos, nunca JWT/senha/hash; logout retorna 204. Ambos invalidam CSRF anterior: obter novamente antes de escrever. GET /auth/me retorna identidade válida sem registrar atividade.
-- Dez minutos consecutivos sem atividade global válida encerram a validade; na igualdade já expirou. Sessão/JWT têm limite absoluto de quatro horas desde login. Atividade não renova JWT/cookie nem altera esse limite. Não há tolerância adicional ou heartbeat para manter sessão aberta.
+- Dez minutos consecutivos sem atividade global válida encerram a validade; na igualdade já expirou. A sessão e o JWT têm prazo absoluto contado a partir do login. O padrão é de quatro horas, e `AUTH_ABSOLUTE_DURATION` permite configurar um prazo positivo de até quatro horas. Atividade não renova JWT/cookie nem altera esse limite. Não há tolerância adicional ou heartbeat para manter sessão aberta.
 - Somente eventos humanos confiáveis em aba visível comunicam atividade. /me, CSRF, polling, foco, timers e providers não renovam. Uma atividade em voo por aba e uma pendente; aba suspensa é mascarada e revalidada antes do acesso.
 - Reload restaura sessão por cookie e /me antes de abrir o shell. Logout, expiração e troca de identidade limpam carteira, caches, formulários/diálogos e respostas antigas. Retorno só preserva rota/parâmetros permitidos e vínculo com a mesma identidade anterior, sem recuperar campos não salvos.
 
@@ -54,14 +57,14 @@ Limite de login: cinco falhas username+IP/cinquenta por IP em quinze minutos. Co
 | AUTH_JWT_SECRET / auth.jwt.secret | Base64 de pelo menos 32 bytes aleatórios; somente runtime, sem valor padrão publicado |
 | AUTH_RESET_SECRET / auth.reset.secret | Chave Base64 própria de pelo menos 32 bytes, diferente da JWT; obrigatória no contexto web |
 | AUTH_ABSOLUTE_DURATION / auth.absolute-duration | Padrão PT4H, positiva e no máximo quatro horas; mudança não prolonga sessão emitida |
-| auth.allow-local-http | Exceção false por padrão; true somente dev/test explícitos e conexão loopback; não funciona como liberação de HTTP entre containers |
+| auth.allow-local-http | `false` por padrão. A exceção direta usa `true` apenas em dev/test explícito e loopback. A apresentação usa configuração própria de proxy e origem |
 | SPRING_PROFILES_ACTIVE | Profile deliberadamente escolhido; não usar dev/debug como evidência de produção |
 | SPRING_DATASOURCE_URL/USERNAME/PASSWORD | Destino explicitamente aprovado; nunca apontar teste para banco persistente de desenvolvimento/produção |
 | AUTH_BOOTSTRAP_USERNAME/PASSWORD | Somente comando one-shot autorizado; remover após inicialização |
 
 Gerar valores com CSPRNG em ambiente seguro; não colar em histórico de shell, logs, README, coleção, screenshots ou Git. Manter JWT/HMAC estáveis entre reinícios/instâncias que compartilhem estado. Rotação JWT invalida tokens antigos; rotação HMAC torna códigos pendentes inutilizáveis e exige reemissão. Não há keyring/recuperação de código.
 
-compose.yaml e frontend/nginx.conf continuam exclusivamente de desenvolvimento HTTP. A configuração autônoma compose.operacional.yaml, ops/nginx.conf e profile operacional foram homologados com HTTPS em gestaoacoes.localhost:8443, proxy exato /32, chaves via configtree e portas backend/DB não publicadas. Consultar OPERACIONAL-HTTPS.md; não combinar Composes, reutilizar dados/segredos de desenvolvimento ou remover Secure/CSRF. A homologação local não constitui publicação de produção.
+`compose.yaml` e `frontend/nginx.conf` compõem a configuração HTTP de desenvolvimento. O perfil operacional aceita o proxy Nginx identificado por endereço exato (/32), configura chaves via configtree e mantém backend e PostgreSQL sem portas publicadas. A apresentação usa a extensão HTTP local do Compose operacional, com host e origem canônicos. A proteção CSRF permanece ativa em ambos os transportes. [HTTPS operacional](OPERACIONAL-HTTPS.md) · [HTTP local de apresentação](APRESENTACAO-DOCKER.md#http-local-da-apresentação-de-01122026)
 
 Migration 009 integra o master e foi validada em H2 e PostgreSQL 17.11 exclusivamente descartáveis. 10.4 comprovou instalação/upgrade, integridade, concorrência de autenticação, atomicidade e reinícios, sem alterar a migration. O rollback destrutivo foi recusado por StopChange com preservação dos registros de autenticação/auditoria e histórico Liquibase. Isso não autoriza aplicar migrations em outro banco. Recuperação e compatibilidade de versão exigem plano autorizado; não fazer DROP/rollback automático nem usar Compose/banco persistente para homologar.
 

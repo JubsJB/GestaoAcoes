@@ -1,8 +1,8 @@
-# Dados fictícios para 24/11/2026
+# Dados fictícios para 01/12/2026
 
 Este procedimento depende de autorização específica para a imagem temporária, para a troca do backend e para a carga no banco persistente. O modo normal continua sendo `http-local` com `sem-integracoes`.
 
-O ambiente offline já ensaiado usa carteiras preparadas com ativos de mercado e operações simuladas. A [auditoria de 20/11](../openspec/changes/preparar-dados-ficticios-offline/tasks.md#auditoria-financeira-e-operacional-de-20112026) cobre esses dados persistidos. Este documento descreve o catálogo integralmente fictício e sua carga específica, com ensaio próprio ainda aberto no ambiente limpo.
+O ambiente offline já ensaiado usa carteiras preparadas com ativos de mercado e cadastros reais, operações simuladas e cotações persistidas. A [auditoria de 20/11](../openspec/changes/preparar-dados-ficticios-offline/tasks.md#auditoria-financeira-e-operacional-de-20112026) cobre esses dados persistidos. Este documento descreve o catálogo integralmente fictício e sua carga específica, com ensaio próprio ainda aberto no ambiente limpo.
 
 ## Catálogo
 
@@ -19,7 +19,7 @@ Os dois CNPJs têm dígitos verificadores válidos localmente e são identificad
 ## Ativação futura após autorização
 
 1. Confira que o projeto confirmado está em HTTP local e sem integrações com `node ops/apresentacao.cjs check "$demo" --modo sem-integracoes --transporte http-local`. Registre o ID da imagem normal do backend, os IDs dos containers e a identidade do volume. Preserve o manifesto original.
-2. Empacote o JAR com `mvn -o -DskipTests package` e compare os changesets do JAR com o banco via leitura. Exija zero pendências e lock livre. Prepare a imagem extra `<projeto>-backend:dados-demonstracao` com o Dockerfile de `ops/backend.Dockerfile` e o mesmo runtime local fixado no roteiro de apresentação. O contexto de build deve conter apenas o Dockerfile e o novo JAR copiado como `app.jar`. Registre separadamente o SHA-256 do JAR e do override e o ID da imagem. Confirme-os antes de qualquer troca.
+2. Empacote o JAR com `.\mvnw.cmd -o -DskipTests package`. Para o modo offline, a distribuição do Maven Wrapper, os plugins e as dependências precisam estar no cache local. Compare os changesets do JAR com os do banco por uma consulta somente de leitura. Exija zero pendências e lock livre. Prepare a imagem extra `<projeto>-backend:dados-demonstracao` com o Dockerfile de `ops/backend.Dockerfile` e o mesmo runtime local fixado no roteiro de apresentação. O contexto de build deve conter apenas o Dockerfile e o novo JAR copiado como `app.jar`. Registre separadamente o SHA-256 do JAR e do override e o ID da imagem. Confirme-os antes de qualquer troca.
 3. Renderize o Compose abaixo sem imprimir valores de configuração. Confirme o mesmo projeto, o mesmo volume, o PostgreSQL e frontend originais, backend sem portas ou rede de saída, e o único ingresso em 127.0.0.1:8081. A terceira extensão substitui redes e montagens do backend pelos recursos internos normais e seleciona o perfil de catálogo. Use a janela de execução exclusiva e preserve os três hashes/IDs conferidos até o retorno.
 
 ```powershell
@@ -49,7 +49,7 @@ As operações usam preços negociados informados no plano. O diário privado re
 
 - **Carteira de Crescimento.** Compras de 100 DEMA3 a R$ 20,00 e 50 a R$ 26,00 pela Norte, 10 DEMB4 a R$ 30,00 pela Sul e 2,5 ZDMO a US$ 100,00 pela Norte. Venda posterior de 40 DEMA3 a R$ 28,00 pela Norte. DEMA3 fica com 110 unidades a preço médio de R$ 22,00. BRL final de R$ 2.910,00, ganho realizado de R$ 240,00, não realizado de R$ 190,00 e rentabilidade de cerca de 6,99%. USD final de US$ 300,00, não realizado de US$ 50,00 e rentabilidade de 20%.
 - **Carteira Conservadora.** Compras de 20 DEMB4 a R$ 30,00 e 1,5 ZDMO a US$ 110,00, pela Sul. Venda posterior de 5 DEMB4 a R$ 28,00 na mesma corretora. BRL final de R$ 405,00, perda realizada de R$ 10,00, perda não realizada de R$ 45,00 e rentabilidade de −10%. USD final de US$ 180,00, ganho não realizado de US$ 15,00 e rentabilidade de cerca de 9,09%.
-- **Evolução.** Duas observações por carteira, capturadas pelo servidor, uma após compras e outra após vendas. Crescimento em BRL passa de R$ 3.870,00 para R$ 2.910,00 e Equilíbrio de R$ 540,00 para R$ 405,00. As séries USD ficam em US$ 300,00 e US$ 180,00 respectivamente. O gráfico retrata patrimônio das posições abertas. A redução após venda é esperada.
+- **Evolução.** Duas observações por carteira, capturadas pelo servidor, uma após compras e outra após vendas. Crescimento em BRL passa de R$ 3.870,00 para R$ 2.910,00 e a Carteira Conservadora de R$ 540,00 para R$ 405,00. As séries USD ficam em US$ 300,00 e US$ 180,00 respectivamente. O gráfico retrata patrimônio das posições abertas. A redução após venda é esperada.
 
 ## Retorno ao offline normal
 
